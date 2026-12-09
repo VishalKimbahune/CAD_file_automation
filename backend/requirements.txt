@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+pydantic-settings
+python-dotenv
+numpy
+scipy
+opencv-python
+open3d
+trimesh
+sqlalchemy
+psycopg[binary]
+redis
+celery
+pytest
+httpx
