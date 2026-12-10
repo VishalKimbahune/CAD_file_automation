@@ -408,3 +408,39 @@ def delete_project_upload(
         deleted=True,
         message=f"Deleted upload '{file_id}' from project '{project_id}'.",
     )
+
+
+def get_project_upload_file(
+    settings: Settings,
+    project_id: UUID,
+    file_id: UUID,
+) -> tuple[Path, UploadMetadataResponse]:
+    """Resolve and verify an uploaded media file inside a project's storage directory."""
+    paths = require_existing_project(settings, project_id)
+    records = read_json_file(paths.uploads_meta_file, [])
+    if not isinstance(records, list):
+        records = []
+
+    target_record: dict | None = None
+    for record in records:
+        if record.get("file_id") == str(file_id) and record.get("project_id") == str(project_id):
+            target_record = record
+            break
+
+    if target_record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"File '{file_id}' was not found in project '{project_id}'.",
+        )
+
+    media_type = target_record["media_type"]
+    target_dir = _target_dir_for_media(paths, media_type)
+    stored_filename = sanitize_original_filename(target_record["stored_filename"])
+    file_path = ensure_within_base(target_dir / stored_filename, target_dir)
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Stored media file for '{file_id}' was not found on disk.",
+        )
+
+    return file_path, _to_metadata_response(target_record)

@@ -1,0 +1,10 @@
+{
+  "category": "indoor_room",
+  "recommended_sfm_profile": "video_room",
+  "recommended_mesh_algorithm": "poisson",
+  "confidence": 0.72,
+  "evidence_reasons": [
+    "Continuous panning video (55 keyframes) with prominent architectural lines (0.78)."
+  ],
+  "architectural_line_score": 0.78
+}

@@ -1,9 +1,18 @@
-import { apiClient, extractApiError } from "./client";
+import { API_BASE_URL, apiClient, extractApiError } from "./client";
 import type {
   DeleteUploadResponse,
   UploadBatchResponse,
   UploadListResponse,
 } from "./types";
+
+export function getUploadFileUrl(
+  projectId: string,
+  fileId: string,
+  download = false
+): string {
+  const suffix = download ? "?download=true" : "";
+  return `${API_BASE_URL}/api/v1/projects/${projectId}/uploads/${fileId}/file${suffix}`;
+}
 
 export async function uploadProjectFiles(
   projectId: string,

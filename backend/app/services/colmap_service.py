@@ -11,7 +11,7 @@ import subprocess
 
 from ..core.config import Settings
 from ..schemas.reconstruction import ColmapStatusResponse, ReconstructionSummary
-from .storage_service import ColmapJobPaths, ensure_within_base
+from .storage_service import ColmapJobPaths, ensure_within_base, read_json_file
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ def check_colmap_status(settings: Settings) -> ColmapStatusResponse:
             build_colmap_command(resolved, ["-h"]),
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=15,
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
@@ -241,7 +241,7 @@ def run_colmap_sfm_pipeline(
     job_paths: ColmapJobPaths,
     on_stage: Callable[[str], None] | None = None,
 ) -> ReconstructionSummary:
-    """Execute COLMAP feature extraction, exhaustive matching, and sparse mapping."""
+    """Execute COLMAP feature extraction, adaptive matching, and sparse mapping."""
     resolved_exe = resolve_colmap_executable(settings.colmap_executable)
     if resolved_exe is None:
         raise ColmapPipelineError(
@@ -251,66 +251,160 @@ def run_colmap_sfm_pipeline(
     gpu_flag = "1" if settings.colmap_use_gpu else "0"
     threads = str(settings.colmap_num_threads)
 
-    stages: list[tuple[str, list[str]]] = [
-        (
-            "feature_extraction",
-            build_colmap_command(
-                resolved_exe,
-                [
-                    "feature_extractor",
-                    "--database_path",
-                    str(job_paths.database_file),
-                    "--image_path",
-                    str(job_paths.images),
-                    "--FeatureExtraction.use_gpu",
-                    gpu_flag,
-                    "--FeatureExtraction.num_threads",
-                    threads,
-                ],
-            ),
-        ),
-        (
-            "feature_matching",
-            build_colmap_command(
-                resolved_exe,
-                [
-                    "exhaustive_matcher",
-                    "--database_path",
-                    str(job_paths.database_file),
-                    "--FeatureMatching.use_gpu",
-                    gpu_flag,
-                    "--FeatureMatching.num_threads",
-                    threads,
-                ],
-            ),
-        ),
-        (
-            "sparse_reconstruction",
-            build_colmap_command(
-                resolved_exe,
-                [
-                    "mapper",
-                    "--database_path",
-                    str(job_paths.database_file),
-                    "--image_path",
-                    str(job_paths.images),
-                    "--output_path",
-                    str(job_paths.sparse),
-                    "--Mapper.num_threads",
-                    threads,
-                ],
-            ),
-        ),
-    ]
+    # Read optional preparation & scene routing profiles created during media preparation
+    prep_meta_path = job_paths.workspace / "prepared_media.json"
+    prep_meta = read_json_file(prep_meta_path, {}) if prep_meta_path.is_file() else {}
+    scene_path = job_paths.workspace / "scene_classification.json"
+    scene_meta = read_json_file(scene_path, {}) if scene_path.is_file() else {}
 
-    for stage_name, command in stages:
-        if on_stage is not None:
-            on_stage(stage_name)
-        log_path = ensure_within_base(job_paths.logs / f"{stage_name}.log", job_paths.logs)
+    has_video = int(prep_meta.get("extracted_video_frame_count", 0)) > 0
+    has_stills = int(prep_meta.get("prepared_image_count", 0)) > 0
+    video_stream_mode = has_video and not has_stills
+    sfm_profile = scene_meta.get("recommended_sfm_profile", "object_stills")
+    single_cam = bool(prep_meta.get("single_camera_eligible", False))
+    dom_w = int(prep_meta.get("dominant_width", 0) or 0)
+    dom_h = int(prep_meta.get("dominant_height", 0) or 0)
+    low_res_stream = video_stream_mode or (dom_w > 0 and max(dom_w, dom_h) <= 1024)
+
+    extract_args = [
+        "feature_extractor",
+        "--database_path",
+        str(job_paths.database_file),
+        "--image_path",
+        str(job_paths.images),
+        "--FeatureExtraction.use_gpu",
+        gpu_flag,
+        "--FeatureExtraction.num_threads",
+        threads,
+    ]
+    if video_stream_mode or sfm_profile in ("video_room", "video_object"):
+        if single_cam:
+            extract_args.extend(
+                [
+                    "--ImageReader.single_camera",
+                    "1",
+                    "--ImageReader.camera_model",
+                    "SIMPLE_RADIAL",
+                    "--ImageReader.default_focal_length_factor",
+                    "0.85",
+                ]
+            )
+        if low_res_stream:
+            extract_args.extend(
+                [
+                    "--SiftExtraction.peak_threshold",
+                    "0.003",
+                    "--SiftExtraction.edge_threshold",
+                    "15",
+                    "--SiftExtraction.max_num_features",
+                    "6000",
+                ]
+            )
+
+    if video_stream_mode:
+        match_args = [
+            "sequential_matcher",
+            "--database_path",
+            str(job_paths.database_file),
+            "--FeatureMatching.use_gpu",
+            gpu_flag,
+            "--FeatureMatching.num_threads",
+            threads,
+            "--SiftMatching.max_ratio",
+            "0.85",
+            "--SequentialMatching.overlap",
+            "18",
+            "--SequentialMatching.quadratic_overlap",
+            "1",
+        ]
+    else:
+        match_args = [
+            "exhaustive_matcher",
+            "--database_path",
+            str(job_paths.database_file),
+            "--FeatureMatching.use_gpu",
+            gpu_flag,
+            "--FeatureMatching.num_threads",
+            threads,
+        ]
+
+    base_mapper_args = [
+        "mapper",
+        "--database_path",
+        str(job_paths.database_file),
+        "--image_path",
+        str(job_paths.images),
+        "--output_path",
+        str(job_paths.sparse),
+        "--Mapper.num_threads",
+        threads,
+    ]
+    if video_stream_mode or sfm_profile == "video_room":
+        mapper_args = [
+            *base_mapper_args,
+            "--Mapper.init_min_tri_angle",
+            "1.0",
+            "--Mapper.filter_min_tri_angle",
+            "0.4",
+            "--Mapper.tri_min_angle",
+            "0.4",
+            "--Mapper.filter_max_reproj_error",
+            "6.0",
+            "--Mapper.abs_pose_min_num_inliers",
+            "12",
+            "--Mapper.multiple_models",
+            "1",
+        ]
+    else:
+        mapper_args = base_mapper_args
+
+    if on_stage is not None:
+        on_stage("feature_extraction")
+    _run_colmap_stage(
+        args=build_colmap_command(resolved_exe, extract_args),
+        stage_name="feature_extraction",
+        log_file=ensure_within_base(job_paths.logs / "feature_extraction.log", job_paths.logs),
+        timeout_seconds=settings.colmap_process_timeout_seconds,
+    )
+
+    if on_stage is not None:
+        on_stage("feature_matching")
+    _run_colmap_stage(
+        args=build_colmap_command(resolved_exe, match_args),
+        stage_name="feature_matching",
+        log_file=ensure_within_base(job_paths.logs / "feature_matching.log", job_paths.logs),
+        timeout_seconds=settings.colmap_process_timeout_seconds,
+    )
+
+    if on_stage is not None:
+        on_stage("sparse_reconstruction")
+    sparse_log = ensure_within_base(job_paths.logs / "sparse_reconstruction.log", job_paths.logs)
+    try:
         _run_colmap_stage(
-            args=command,
-            stage_name=stage_name,
-            log_file=log_path,
+            args=build_colmap_command(resolved_exe, mapper_args),
+            stage_name="sparse_reconstruction",
+            log_file=sparse_log,
+            timeout_seconds=settings.colmap_process_timeout_seconds,
+        )
+    except ColmapPipelineError:
+        if video_stream_mode:
+            raise
+        # Automatic low-baseline fallback for object stills that fail strict initial pair thresholds
+        fallback_mapper = [
+            *base_mapper_args,
+            "--Mapper.init_min_tri_angle",
+            "2.0",
+            "--Mapper.filter_min_tri_angle",
+            "0.5",
+            "--Mapper.abs_pose_min_num_inliers",
+            "10",
+            "--Mapper.min_num_matches",
+            "10",
+        ]
+        _run_colmap_stage(
+            args=build_colmap_command(resolved_exe, fallback_mapper),
+            stage_name="sparse_reconstruction",
+            log_file=sparse_log,
             timeout_seconds=settings.colmap_process_timeout_seconds,
         )
 
@@ -318,3 +412,127 @@ def run_colmap_sfm_pipeline(
         sparse_dir=job_paths.sparse,
         sparse_relative_path=job_paths.sparse_relative_path,
     )
+
+
+def read_colmap_sparse_points(
+    sparse_dir: Path,
+    model_name: str,
+) -> list[tuple[float, float, float, int, int, int]]:
+    """Read (x, y, z, r, g, b) points read-only from COLMAP points3D.bin or points3D.txt."""
+    model_dir = ensure_within_base(sparse_dir / model_name, sparse_dir)
+    bin_path = ensure_within_base(model_dir / "points3D.bin", model_dir)
+    txt_path = ensure_within_base(model_dir / "points3D.txt", model_dir)
+
+    points: list[tuple[float, float, float, int, int, int]] = []
+    if bin_path.is_file():
+        with bin_path.open("rb") as handle:
+            raw_count = handle.read(8)
+            if len(raw_count) < 8:
+                raise ColmapPipelineError("Corrupted COLMAP points3D.bin header.")
+            num_points = int(struct.unpack("<Q", raw_count)[0])
+            for _ in range(num_points):
+                header = handle.read(51)
+                if len(header) < 51:
+                    raise ColmapPipelineError("Truncated COLMAP points3D.bin record.")
+                _, x, y, z, r, g, b, _, track_len = struct.unpack("<QdddBBBdQ", header)
+                if track_len > 0:
+                    handle.seek(8 * int(track_len), os.SEEK_CUR)
+                points.append((float(x), float(y), float(z), int(r), int(g), int(b)))
+        return points
+
+    if txt_path.is_file():
+        with txt_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                parts = stripped.split()
+                if len(parts) < 7:
+                    continue
+                x, y, z = float(parts[1]), float(parts[2]), float(parts[3])
+                r, g, b = int(parts[4]), int(parts[5]), int(parts[6])
+                points.append((x, y, z, r, g, b))
+        return points
+
+    raise ColmapPipelineError("No COLMAP points3D.bin or points3D.txt file found in sparse model.")
+
+
+def build_colored_points_ply(
+    points: list[tuple[float, float, float, int, int, int]],
+) -> bytes:
+    """Serialize colored 3D points into a binary_little_endian PLY byte payload."""
+    header = (
+        "ply\n"
+        "format binary_little_endian 1.0\n"
+        f"element vertex {len(points)}\n"
+        "property float x\n"
+        "property float y\n"
+        "property float z\n"
+        "property uchar red\n"
+        "property uchar green\n"
+        "property uchar blue\n"
+        "end_header\n"
+    ).encode("ascii")
+    body = bytearray()
+    for x, y, z, r, g, b in points:
+        body.extend(
+            struct.pack(
+                "<fffBBB",
+                float(x),
+                float(y),
+                float(z),
+                max(0, min(255, int(r))),
+                max(0, min(255, int(g))),
+                max(0, min(255, int(b))),
+            )
+        )
+    return header + bytes(body)
+
+
+def read_colmap_registered_image_names(sparse_dir: Path, model_name: str) -> list[str]:
+    """Read registered image filenames read-only from COLMAP images.bin or images.txt."""
+    model_dir = ensure_within_base(sparse_dir / model_name, sparse_dir)
+    bin_path = ensure_within_base(model_dir / "images.bin", model_dir)
+    txt_path = ensure_within_base(model_dir / "images.txt", model_dir)
+
+    names: list[str] = []
+    if bin_path.is_file():
+        with bin_path.open("rb") as handle:
+            raw_count = handle.read(8)
+            if len(raw_count) < 8:
+                return []
+            num_images = int(struct.unpack("<Q", raw_count)[0])
+            for _ in range(num_images):
+                # image_id (I=4) + qw,qx,qy,qz,tx,ty,tz (7d=56) + camera_id (I=4) = 64 bytes
+                hdr = handle.read(64)
+                if len(hdr) < 64:
+                    break
+                name_bytes = bytearray()
+                while True:
+                    ch = handle.read(1)
+                    if not ch or ch == b"\x00":
+                        break
+                    name_bytes.extend(ch)
+                names.append(name_bytes.decode("utf-8", errors="replace"))
+                raw_pts2d = handle.read(8)
+                if len(raw_pts2d) < 8:
+                    break
+                num_pts2d = int(struct.unpack("<Q", raw_pts2d)[0])
+                if num_pts2d > 0:
+                    handle.seek(24 * num_pts2d, os.SEEK_CUR)
+        return names
+
+    if txt_path.is_file():
+        data_lines: list[str] = []
+        with txt_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#"):
+                    data_lines.append(stripped)
+        for idx in range(0, len(data_lines), 2):
+            parts = data_lines[idx].split()
+            if len(parts) >= 10:
+                names.append(parts[9])
+        return names
+
+    return names

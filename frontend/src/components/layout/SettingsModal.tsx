@@ -1,4 +1,5 @@
-import { X } from "lucide-react";
+import { Sliders, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../api/client";
 import { useWorkbench } from "../../context/WorkbenchContext";
 
@@ -8,10 +9,26 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
-  const { backendConnected, health, systemInfo, colmapStatus, hybridEngines, refreshSystemStatus } =
-    useWorkbench();
+  const {
+    backendConnected,
+    backendChecking,
+    health,
+    systemInfo,
+    colmapStatus,
+    hybridEngines,
+    denseEngines,
+    refreshSystemStatus,
+  } = useWorkbench();
+  const navigate = useNavigate();
 
   if (!open) return null;
+
+  const colmapDisplay =
+    backendChecking && !colmapStatus
+      ? "Checking..."
+      : colmapStatus
+        ? `${colmapStatus.available ? "Available" : "Unavailable"}${colmapStatus.version ? ` (v${colmapStatus.version})` : ""}`
+        : "Unavailable";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -66,14 +83,28 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               Reconstruction &amp; Hybrid Engine Policy
             </div>
             <div className="grid grid-cols-2 gap-2 font-mono">
-              <span className="text-cad-muted">COLMAP CLI</span>
-              <span>
-                {colmapStatus
-                  ? `${colmapStatus.available ? "Available" : "Unavailable"} (${colmapStatus.version ?? colmapStatus.executable})`
-                  : "—"}
+              <span className="text-cad-muted">COLMAP Engine</span>
+              <span
+                className={
+                  colmapStatus?.available
+                    ? "text-emerald-400"
+                    : backendChecking && !colmapStatus
+                      ? "text-blue-400"
+                      : "text-amber-400"
+                }
+              >
+                {colmapDisplay}
               </span>
               <span className="text-cad-muted">Default Engine</span>
               <span>{hybridEngines?.default_engine ?? "colmap"}</span>
+              <span className="text-cad-muted">Dense MVS</span>
+              <span>
+                {denseEngines
+                  ? denseEngines.recommended_engine
+                    ? `${denseEngines.recommended_engine} ready`
+                    : "Requires CUDA COLMAP or OpenMVS"
+                  : "—"}
+              </span>
               <span className="text-cad-muted">GPU Acceleration</span>
               <span>{colmapStatus?.gpu_enabled ? "Enabled" : "Disabled (CPU-only)"}</span>
               <span className="text-cad-muted">VRAM Budget</span>
@@ -84,21 +115,35 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           </section>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-cad-border px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cad-border px-4 py-3">
           <button
             type="button"
-            onClick={() => void refreshSystemStatus()}
-            className="border border-cad-border bg-cad-surface px-3 py-1.5 text-xs font-medium hover:bg-cad-elevated"
+            onClick={() => {
+              onClose();
+              navigate("/advanced");
+            }}
+            className="flex items-center gap-1.5 border border-cad-border bg-cad-surface px-3 py-1.5 text-xs text-cad-text hover:bg-cad-elevated"
           >
-            Re-check Connection
+            <Sliders className="h-3.5 w-3.5 text-cad-muted" />
+            <span>Advanced Technical Workspace</span>
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="bg-cad-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-cad-accentHover"
-          >
-            Close
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void refreshSystemStatus()}
+              className="border border-cad-border bg-cad-surface px-3 py-1.5 text-xs font-medium hover:bg-cad-elevated"
+            >
+              Re-check Connection
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-cad-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-cad-accentHover"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile, status
+from fastapi.responses import FileResponse
 
 from ...core.config import Settings, get_settings
 from ...schemas.pointcloud import (
@@ -14,6 +15,7 @@ from ...schemas.pointcloud import (
 from ...services.pointcloud_service import (
     create_pointcloud_job,
     get_pointcloud_job,
+    get_pointcloud_output_file,
     get_pointcloud_output_metadata,
     list_pointcloud_jobs,
     run_pointcloud_job,
@@ -132,3 +134,23 @@ def get_pointcloud_output_endpoint(
 ) -> PointCloudOutputMetadataResponse:
     """Return validated processed PLY output metadata for a completed job."""
     return get_pointcloud_output_metadata(settings=settings, project_id=project_id, job_id=job_id)
+
+
+@router.get(
+    "/{job_id}/file",
+    status_code=status.HTTP_200_OK,
+    summary="Download Processed Point-Cloud PLY",
+    description="Serve the processed PLY point-cloud artifact for 3D visualization or download.",
+)
+def get_pointcloud_file_endpoint(
+    project_id: UUID,
+    job_id: UUID,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve the processed PLY file belonging to a completed point-cloud job."""
+    ply_path = get_pointcloud_output_file(settings=settings, project_id=project_id, job_id=job_id)
+    return FileResponse(
+        path=ply_path,
+        media_type="application/octet-stream",
+        filename=f"{job_id}_processed.ply",
+    )

@@ -1,7 +1,10 @@
-import { AlertCircle, CheckCircle2, Play } from "lucide-react";
-import { useState } from "react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Download, Move3d, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { extractApiError } from "../api/client";
-import type { ReconstructionEngineType } from "../api/types";
+import { getSparseDenseReadiness } from "../api/dense";
+import { getReconstructionSparsePlyUrl } from "../api/reconstructions";
+import type { ReconstructionEngineType, SparseReadinessAssessment } from "../api/types";
 import { useWorkbench } from "../context/WorkbenchContext";
 import { formatTimestamp, shortUuid } from "../utils/format";
 
@@ -14,11 +17,34 @@ export function ReconstructionPage() {
     latestReconstructionResult,
     triggerReconstruction,
     refreshProjectData,
+    setSelectedArtifactId,
   } = useWorkbench();
+  const navigate = useNavigate();
 
   const [selectedEngine, setSelectedEngine] = useState<ReconstructionEngineType>("colmap");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [readiness, setReadiness] = useState<SparseReadinessAssessment | null>(null);
+
+  const latestJob = reconstructions[0] ?? null;
+
+  useEffect(() => {
+    if (!selectedProject || !latestReconstructionResult) {
+      setReadiness(null);
+      return;
+    }
+    let cancelled = false;
+    void getSparseDenseReadiness(selectedProject.project_id, latestReconstructionResult.job_id)
+      .then((res) => {
+        if (!cancelled) setReadiness(res);
+      })
+      .catch(() => {
+        if (!cancelled) setReadiness(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProject, latestReconstructionResult]);
 
   const activeJob = reconstructions.find((j) =>
     [
@@ -173,11 +199,57 @@ export function ReconstructionPage() {
         </div>
       )}
 
+      {latestJob?.status === "failed" && (
+        <section className="border border-red-800/80 bg-red-950/25 p-3 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-red-300 uppercase">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>Latest Reconstruction Failed ({shortUuid(latestJob.job_id)})</span>
+          </div>
+          <div className="mt-1.5 text-red-200">
+            {latestJob.error_message ?? "COLMAP failed to reconstruct a valid sparse model."}
+          </div>
+          <div className="mt-2 border-t border-red-900/50 pt-2 text-[11px] text-cad-muted">
+            <div className="font-semibold text-cad-text">Recommended Actions:</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              <li>
+                Capture 25–40 sharp photographs around the full 360° perimeter with 60–80% overlap between adjacent views.
+              </li>
+              <li>
+                Upload original camera images instead of messaging-app (WhatsApp/Telegram) compressed copies.
+              </li>
+              <li>
+                Place small, glossy, or translucent objects on a matte textured surface (e.g. newspaper or craft paper) under diffuse lighting to prevent tile glare and background distraction.
+              </li>
+            </ul>
+          </div>
+        </section>
+      )}
+
       {latestReconstructionResult && (
-        <section className="border border-emerald-900/60 bg-cad-panel p-3 text-xs">
-          <div className="mb-2 flex items-center gap-2 font-semibold text-emerald-400 uppercase">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Latest Validated Sparse Result</span>
+        <section
+          className={`border bg-cad-panel p-3 text-xs ${
+            readiness && !readiness.suitable_for_dense
+              ? "border-amber-700/80"
+              : "border-emerald-900/60"
+          }`}
+        >
+          <div
+            className={`mb-2 flex items-center gap-2 font-semibold uppercase ${
+              readiness && !readiness.suitable_for_dense
+                ? "text-amber-300"
+                : "text-emerald-400"
+            }`}
+          >
+            {readiness && !readiness.suitable_for_dense ? (
+              <AlertTriangle className="h-4 w-4" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
+            <span>
+              {readiness && !readiness.suitable_for_dense
+                ? "Latest Sparse Result (Partial / Limited Coverage)"
+                : "Latest Validated Sparse Result"}
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-2 font-mono sm:grid-cols-4">
             <div>
@@ -186,7 +258,10 @@ export function ReconstructionPage() {
             </div>
             <div>
               <div className="text-[11px] text-cad-muted">Registered Images</div>
-              <div>{latestReconstructionResult.num_registered_images}</div>
+              <div>
+                {latestReconstructionResult.num_registered_images}
+                {readiness ? ` / ${readiness.input_photographs}` : ""}
+              </div>
             </div>
             <div>
               <div className="text-[11px] text-cad-muted">Sparse 3D Points</div>
@@ -198,6 +273,68 @@ export function ReconstructionPage() {
             </div>
           </div>
           <div className="mt-2 text-[11px] text-cad-muted">{latestReconstructionResult.note}</div>
+
+          {readiness &&
+            (readiness.blocking_reasons.length > 0 ||
+              readiness.warnings.length > 0 ||
+              readiness.recommendations.length > 0) && (
+              <div className="mt-3 space-y-2 border-t border-cad-border pt-2.5 text-[11px]">
+                {readiness.blocking_reasons.length > 0 && (
+                  <ul className="list-disc space-y-0.5 pl-4 text-red-300">
+                    {readiness.blocking_reasons.map((reason, idx) => (
+                      <li key={idx}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
+                {readiness.warnings.length > 0 && (
+                  <ul className="list-disc space-y-0.5 pl-4 text-amber-200">
+                    {readiness.warnings.map((warning, idx) => (
+                      <li key={idx}>{warning}</li>
+                    ))}
+                  </ul>
+                )}
+                {readiness.recommendations.length > 0 && (
+                  <div className="text-cad-muted">
+                    <div className="font-semibold text-cad-text">Recommendations:</div>
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                      {readiness.recommendations.map((rec, idx) => (
+                        <li key={idx}>{rec}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedArtifactId(`sparse-${latestReconstructionResult.job_id}`);
+                navigate("/advanced");
+              }}
+              className="flex items-center gap-1.5 bg-cad-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-cad-accentHover"
+            >
+              <Move3d className="h-3.5 w-3.5" />
+              <span>Inspect Sparse Point Cloud in 3D</span>
+            </button>
+            <a
+              href={getReconstructionSparsePlyUrl(
+                selectedProject.project_id,
+                latestReconstructionResult.job_id
+              )}
+              download
+              className="flex items-center gap-1.5 border border-cad-border bg-cad-surface px-3 py-1.5 text-xs text-cad-text hover:bg-cad-elevated"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download Sparse PLY</span>
+            </a>
+            <Link
+              to="/advanced/dense"
+              className="flex items-center gap-1.5 border border-cad-border bg-cad-surface px-3 py-1.5 text-xs text-cad-text hover:bg-cad-elevated"
+            >
+              <span>Dense MVS &amp; Readiness</span>
+            </Link>
+          </div>
         </section>
       )}
 

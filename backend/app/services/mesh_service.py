@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, UploadFile, status
@@ -725,6 +726,74 @@ def run_mesh_job(
         )
 
 
+def create_and_run_mesh_from_pointcloud_job(
+    settings: Settings,
+    project_id: UUID,
+    source_pointcloud_job_id: UUID,
+    options: MeshReconstructionOptions,
+) -> MeshJobResponse:
+    """Create, execute synchronously, and persist a Step 8 mesh job chained from a Step 7 job."""
+    project_paths = require_existing_project(settings, project_id)
+    pcd_meta = get_pointcloud_output_metadata(settings, project_id, source_pointcloud_job_id)
+    pcd_paths = get_pointcloud_job_paths(settings, project_id, source_pointcloud_job_id)
+    input_path = ensure_within_base(pcd_paths.output_ply_file, pcd_paths.output_dir)
+    measured_source = f"pointcloud_job:{source_pointcloud_job_id}"
+
+    job_id = uuid4()
+    job_paths = get_mesh_job_paths(settings, project_id, job_id)
+    ensure_mesh_job_directories(job_paths)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    record = {
+        "job_id": str(job_id),
+        "project_id": str(project_id),
+        "status": "queued",
+        "stage": "queued",
+        "algorithm": options.algorithm,
+        "source_pointcloud_job_id": str(source_pointcloud_job_id),
+        "source_filename": pcd_meta.output_filename,
+        "source_format": "ply",
+        "measured_source": measured_source,
+        "created_at": now_iso,
+        "started_at": None,
+        "completed_at": None,
+        "parameters": options.model_dump(),
+        "algorithm_parameters_used": {},
+        "raw_mesh_vertex_count": None,
+        "raw_mesh_triangle_count": None,
+        "raw_mesh_bounding_box": None,
+        "raw_mesh_file_size": None,
+        "optimized_mesh_file_size": None,
+        "preview_glb_file_size": None,
+        "quality_report": None,
+        "geometry_profile": None,
+        "geometry_provenance": None,
+        "workspace_relative_path": job_paths.workspace_relative_path,
+        "raw_mesh_relative_path": None,
+        "optimized_mesh_relative_path": None,
+        "preview_glb_relative_path": None,
+        "error_message": None,
+    }
+    lock = _get_project_lock(project_id)
+    with lock:
+        records = read_json_file(project_paths.meshes_meta_file, [])
+        if not isinstance(records, list):
+            records = []
+        records.append(record)
+        atomic_write_json(project_paths.meshes_meta_file, records)
+
+    run_mesh_job(
+        settings=settings,
+        project_id=project_id,
+        job_id=job_id,
+        input_path=input_path,
+        input_format="ply",
+        measured_source=measured_source,
+        options=options,
+    )
+    return get_mesh_job(settings=settings, project_id=project_id, job_id=job_id)
+
+
 def list_mesh_jobs(settings: Settings, project_id: UUID) -> MeshJobListResponse:
     """List all mesh reconstruction jobs for a project sorted newest first."""
     project_paths = require_existing_project(settings, project_id)
@@ -821,3 +890,46 @@ def get_mesh_output_metadata(
         geometry_provenance=GeometryProvenance(**record["geometry_provenance"]),
         parameters=MeshReconstructionOptions(**record["parameters"]),
     )
+
+
+def get_mesh_output_file(
+    settings: Settings,
+    project_id: UUID,
+    job_id: UUID,
+    variant: Literal["optimized", "raw", "glb", "stl"] = "optimized",
+) -> tuple[Path, str, str]:
+    """Resolve and validate a completed mesh job's PLY, GLB, or optional STL artifact path."""
+    get_mesh_output_metadata(settings=settings, project_id=project_id, job_id=job_id)
+    job_paths = get_mesh_job_paths(settings, project_id, job_id)
+
+    if variant == "optimized":
+        target = ensure_within_base(job_paths.optimized_mesh_ply_file, job_paths.output_dir)
+        media_type = "application/octet-stream"
+        filename = f"{job_id}_optimized.ply"
+    elif variant == "raw":
+        target = ensure_within_base(job_paths.raw_mesh_ply_file, job_paths.output_dir)
+        media_type = "application/octet-stream"
+        filename = f"{job_id}_raw.ply"
+    elif variant == "glb":
+        target = ensure_within_base(job_paths.preview_glb_file, job_paths.output_dir)
+        media_type = "model/gltf-binary"
+        filename = f"{job_id}_preview.glb"
+    elif variant == "stl":
+        cand_opt = ensure_within_base(job_paths.output_dir / "optimized_mesh.stl", job_paths.output_dir)
+        cand_prev = ensure_within_base(job_paths.output_dir / "preview.stl", job_paths.output_dir)
+        target = cand_opt if cand_opt.is_file() else cand_prev
+        media_type = "model/stl"
+        filename = f"{job_id}_mesh.stl"
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported mesh variant '{variant}'.",
+        )
+
+    if not target.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Mesh artifact variant '{variant}' is not available for job '{job_id}'.",
+        )
+
+    return target, media_type, filename

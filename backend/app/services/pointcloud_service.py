@@ -511,6 +511,66 @@ def run_pointcloud_job(
         )
 
 
+def create_and_run_pointcloud_from_bytes(
+    settings: Settings,
+    project_id: UUID,
+    ply_bytes: bytes,
+    original_filename: str,
+    options: PointCloudProcessingOptions,
+) -> PointCloudJobResponse:
+    """Create, execute synchronously, and persist an Open3D point-cloud job from internal PLY bytes."""
+    project_paths = require_existing_project(settings, project_id)
+    job_id = uuid4()
+    job_paths = get_pointcloud_job_paths(settings, project_id, job_id)
+    ensure_pointcloud_job_directories(job_paths)
+
+    safe_name = sanitize_original_filename(original_filename)
+    input_path = ensure_within_base(job_paths.input_dir / f"input_{job_id}.ply", job_paths.input_dir)
+    input_path.write_bytes(ply_bytes)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    record = {
+        "job_id": str(job_id),
+        "project_id": str(project_id),
+        "status": "queued",
+        "stage": "queued",
+        "original_filename": safe_name,
+        "input_format": "ply",
+        "input_file_size": len(ply_bytes),
+        "created_at": now_iso,
+        "started_at": None,
+        "completed_at": None,
+        "parameters": options.model_dump(),
+        "input_stats": None,
+        "output_stats": None,
+        "removed_outliers_count": 0,
+        "downsampled_points_removed": 0,
+        "normals_estimated": False,
+        "normals_oriented": False,
+        "output_file_size": None,
+        "workspace_relative_path": job_paths.workspace_relative_path,
+        "output_relative_path": None,
+        "error_message": None,
+    }
+    lock = _get_project_lock(project_id)
+    with lock:
+        records = read_json_file(project_paths.pointclouds_meta_file, [])
+        if not isinstance(records, list):
+            records = []
+        records.append(record)
+        atomic_write_json(project_paths.pointclouds_meta_file, records)
+
+    run_pointcloud_job(
+        settings=settings,
+        project_id=project_id,
+        job_id=job_id,
+        input_path=input_path,
+        input_format="ply",
+        options=options,
+    )
+    return get_pointcloud_job(settings=settings, project_id=project_id, job_id=job_id)
+
+
 def list_pointcloud_jobs(settings: Settings, project_id: UUID) -> PointCloudJobListResponse:
     """List all point-cloud processing jobs for a project sorted newest first."""
     project_paths = require_existing_project(settings, project_id)
@@ -605,3 +665,14 @@ def get_pointcloud_output_metadata(
         normals_oriented=record.get("normals_oriented", False),
         parameters=PointCloudProcessingOptions(**record["parameters"]),
     )
+
+
+def get_pointcloud_output_file(
+    settings: Settings,
+    project_id: UUID,
+    job_id: UUID,
+) -> Path:
+    """Validate completed job ownership and return the processed PLY file path."""
+    get_pointcloud_output_metadata(settings=settings, project_id=project_id, job_id=job_id)
+    job_paths = get_pointcloud_job_paths(settings, project_id, job_id)
+    return ensure_within_base(job_paths.output_ply_file, job_paths.output_dir)

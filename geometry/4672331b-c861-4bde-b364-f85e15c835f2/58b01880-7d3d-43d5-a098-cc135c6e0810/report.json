@@ -1,0 +1,609 @@
+{
+  "job_id": "58b01880-7d3d-43d5-a098-cc135c6e0810",
+  "project_id": "4672331b-c861-4bde-b364-f85e15c835f2",
+  "mesh_job_id": "c6734d43-5317-4e91-830c-b8af5b9eb7d1",
+  "status": "completed",
+  "source_mesh_variant": "optimized",
+  "source_mesh_relative_path": "4672331b-c861-4bde-b364-f85e15c835f2/c6734d43-5317-4e91-830c-b8af5b9eb7d1/output/optimized_mesh.ply",
+  "units": "unknown",
+  "coordinate_system_preserved": true,
+  "coordinate_system": {
+    "frame_name": "source_mesh_coordinate_system",
+    "units": "unknown",
+    "axes_preserved": true,
+    "scale_modified": false,
+    "units_note": "Units are unknown; dimensional values reflect raw uncalibrated source mesh coordinates."
+  },
+  "source_mesh_modified": false,
+  "geometry_classification": "organic_freeform",
+  "bounding_box": {
+    "min_bound": [
+      0.4486337900161743,
+      0.6102815270423889,
+      0.8738402128219604
+    ],
+    "max_bound": [
+      0.5639439821243286,
+      0.7255917191505432,
+      0.9335939884185791
+    ],
+    "extent": [
+      0.1153101921081543,
+      0.1153101921081543,
+      0.05975377559661865
+    ],
+    "center": [
+      0.5062888860702515,
+      0.6679366230964661,
+      0.9037171006202698
+    ]
+  },
+  "options": {
+    "source_mesh_variant": "optimized",
+    "units": "unknown",
+    "plane_distance_threshold": null,
+    "cylinder_distance_threshold": null,
+    "min_region_area_ratio": 0.015,
+    "max_planes": 24,
+    "max_cylinders": 16,
+    "detect_symmetry": true
+  },
+  "resolved_thresholds": {
+    "plane_distance_threshold": 0.000608,
+    "cylinder_distance_threshold": 0.001389,
+    "median_edge_length": 0.003748,
+    "diagonal": 0.173676
+  },
+  "processing_metadata": {
+    "detectors_executed": [
+      "PlanarFeatureDetector",
+      "CylindricalFeatureDetector",
+      "SphericalFeatureDetector",
+      "CircularAndHoleDetector",
+      "MechanicalFeatureDetector"
+    ],
+    "segmentation_enabled": true,
+    "symmetry_enabled": true
+  },
+  "provenance": {
+    "project_id": "4672331b-c861-4bde-b364-f85e15c835f2",
+    "mesh_job_id": "c6734d43-5317-4e91-830c-b8af5b9eb7d1",
+    "source_mesh_variant": "optimized",
+    "source_mesh_relative_path": "4672331b-c861-4bde-b364-f85e15c835f2/c6734d43-5317-4e91-830c-b8af5b9eb7d1/output/optimized_mesh.ply",
+    "mesh_algorithm": "poisson",
+    "source_pointcloud_job_id": "60ddf916-771c-4c48-8561-26e9e0c09055",
+    "source_filename": "processed.ply",
+    "reconstruction_job_ids": [
+      "6b9b6ea1-7f6e-4da1-979d-42ef45ad6bc2",
+      "27688014-6cb9-4081-b268-f30aa76c415b"
+    ],
+    "mesh_provenance_notes": [
+      "Original raw mesher output preserved separately in raw_mesh.ply without scaling.",
+      "Screened Poisson can extrapolate across sparse gaps; low-density regions were trimmed when configured.",
+      "Removed 2 tiny disconnected speckle component(s) below triangle ratio threshold."
+    ]
+  },
+  "mesh_quality_warnings": [
+    "Source mesh is not watertight (1 boundary loop(s)); enclosed volume and boolean assumptions are limited.",
+    "Mesh is not watertight (1 open boundary loop(s)); enclosed volume is unavailable.",
+    "Poisson reconstruction extrapolated across sparse regions and was trimmed; inspect boundaries carefully."
+  ],
+  "surface_characteristics": {
+    "total_vertices": 1695,
+    "total_faces": 3227,
+    "total_surface_area": 0.014088,
+    "mean_surface_variation": 0.005465,
+    "max_surface_variation": 0.249933,
+    "sharp_edge_count": 73,
+    "sharp_edge_ratio": 0.0153,
+    "planar_area_ratio": 0.0379,
+    "cylindrical_area_ratio": 0.0,
+    "spherical_area_ratio": 0.0,
+    "curved_area_ratio": 0.9614,
+    "irregular_area_ratio": 0.0006,
+    "is_watertight": false,
+    "boundary_loop_count": 1
+  },
+  "features": [
+    {
+      "feature_id": "1e944975-2521-4f2b-b938-b07152d6efb5",
+      "feature_type": "plane",
+      "evidence_classification": "measured",
+      "geometry_origin": "reconstructed",
+      "units": "unknown",
+      "position": [
+        0.4604990809787939,
+        0.6996045340726404,
+        0.9294210716530129
+      ],
+      "orientation": [
+        -0.28188314913564816,
+        0.19640211693279386,
+        -0.9391315662342988
+      ],
+      "dimensions": {
+        "area": 0.000534,
+        "width": 0.022584,
+        "length": 0.050357
+      },
+      "parameters": {
+        "normal": [
+          -0.28188314913564816,
+          0.19640211693279386,
+          -0.9391315662342988
+        ],
+        "point_on_plane": [
+          0.4604990809787939,
+          0.6996045340726404,
+          0.9294210716530129
+        ],
+        "basis_u": [
+          0.0,
+          -0.9788241145695924,
+          -0.20470308433693282
+        ],
+        "basis_v": [
+          -0.9594487428900879,
+          -0.0577023500506748,
+          0.2759140238647892
+        ]
+      },
+      "detection_method": "planar_ransac",
+      "fitting_error": 0.000165,
+      "max_error": 0.000572,
+      "confidence_score": 0.9172,
+      "region_id": "region_0001",
+      "supporting_face_count": 114,
+      "supporting_vertex_count": 81,
+      "warnings": []
+    },
+    {
+      "feature_id": "c698318f-47b3-42d3-aedd-54a4b5edeb3b",
+      "feature_type": "curved_surface",
+      "evidence_classification": "measured",
+      "geometry_origin": "reconstructed",
+      "units": "unknown",
+      "position": [
+        0.5050783136074137,
+        0.6689870711968151,
+        0.9009086659512805
+      ],
+      "orientation": [
+        -0.3817752383401102,
+        0.22686165236614997,
+        -0.8959807241654545
+      ],
+      "dimensions": {
+        "area": 0.013544,
+        "extent_x": 0.11531,
+        "extent_y": 0.11531,
+        "extent_z": 0.058892
+      },
+      "parameters": {
+        "mean_surface_variation": 0.005649
+      },
+      "detection_method": "surface_variation_segmentation",
+      "fitting_error": 0.005649,
+      "max_error": 0.249933,
+      "confidence_score": 0.9,
+      "region_id": "region_0002",
+      "supporting_face_count": 3111,
+      "supporting_vertex_count": 1653,
+      "warnings": []
+    }
+  ],
+  "plane_relationships": [],
+  "regions": [
+    {
+      "region_id": "region_0001",
+      "region_kind": "planar",
+      "evidence_classification": "measured",
+      "assigned_feature_id": "1e944975-2521-4f2b-b938-b07152d6efb5",
+      "face_count": 114,
+      "vertex_count": 81,
+      "surface_area": 0.0005344502228479895,
+      "bounding_box": {
+        "min_bound": [
+          0.45223724842071533,
+          0.668445885181427,
+          0.9254483580589294
+        ],
+        "max_bound": [
+          0.47385790944099426,
+          0.718384861946106,
+          0.9335939884185791
+        ],
+        "extent": [
+          0.02162066102027893,
+          0.049938976764678955,
+          0.008145630359649658
+        ],
+        "center": [
+          0.4630475789308548,
+          0.6934153735637665,
+          0.9295211732387543
+        ]
+      },
+      "mean_surface_variation": 0.0005263305837868727,
+      "sharp_boundary_ratio": 0.0,
+      "neighbor_region_ids": [
+        "region_0002",
+        "region_0003",
+        "region_0004"
+      ],
+      "face_indices_sample": [
+        1413,
+        1416,
+        1417,
+        1418,
+        1422,
+        1423,
+        1426,
+        1427,
+        1437,
+        1438,
+        1443,
+        1440,
+        1444,
+        1441,
+        1448,
+        3060,
+        1442,
+        1449,
+        3064,
+        1452,
+        1453,
+        3063,
+        1454,
+        3065,
+        3070,
+        1455,
+        3068,
+        3071,
+        1458,
+        1456,
+        3069,
+        3072,
+        1459,
+        1457,
+        1547,
+        3073,
+        1460,
+        1548,
+        3074,
+        1554,
+        1461,
+        1552,
+        1557,
+        1555,
+        3157,
+        1469,
+        1553,
+        3158,
+        1556,
+        1558,
+        3160,
+        1470,
+        1564,
+        3159,
+        1561,
+        1559,
+        3161,
+        1565,
+        3165,
+        1560,
+        1568,
+        1566,
+        3166,
+        1562
+      ],
+      "uncertain": false,
+      "notes": []
+    },
+    {
+      "region_id": "region_0002",
+      "region_kind": "curved",
+      "evidence_classification": "measured",
+      "assigned_feature_id": "c698318f-47b3-42d3-aedd-54a4b5edeb3b",
+      "face_count": 3111,
+      "vertex_count": 1653,
+      "surface_area": 0.013544473532879825,
+      "bounding_box": {
+        "min_bound": [
+          0.4486337900161743,
+          0.6102815270423889,
+          0.8738402128219604
+        ],
+        "max_bound": [
+          0.5639439821243286,
+          0.7255917191505432,
+          0.932732105255127
+        ],
+        "extent": [
+          0.1153101921081543,
+          0.1153101921081543,
+          0.058891892433166504
+        ],
+        "center": [
+          0.5062888860702515,
+          0.6679366230964661,
+          0.9032861590385437
+        ]
+      },
+      "mean_surface_variation": 0.005649201359561623,
+      "sharp_boundary_ratio": 0.0,
+      "neighbor_region_ids": [
+        "region_0001"
+      ],
+      "face_indices_sample": [
+        0,
+        1657,
+        1,
+        1656,
+        2,
+        3,
+        1661,
+        1655,
+        4,
+        5,
+        1660,
+        1653,
+        1654,
+        1665,
+        6,
+        1659,
+        1635,
+        1641,
+        1664,
+        1671,
+        7,
+        1658,
+        1631,
+        1634,
+        1640,
+        1666,
+        1663,
+        1673,
+        8,
+        1645,
+        1662,
+        1630,
+        1633,
+        1639,
+        1669,
+        1668,
+        9,
+        1672,
+        10,
+        1644,
+        1648,
+        1629,
+        1632,
+        1638,
+        1642,
+        1670,
+        1667,
+        11,
+        1683,
+        13,
+        1643,
+        1647,
+        1649,
+        1625,
+        1627,
+        1637,
+        2491,
+        2493,
+        1678,
+        1651,
+        1674,
+        1684,
+        12,
+        14
+      ],
+      "uncertain": false,
+      "notes": [
+        "Smooth freeform/curved surface region suitable for NURBS or surface fitting."
+      ]
+    },
+    {
+      "region_id": "region_0003",
+      "region_kind": "uncertain",
+      "evidence_classification": "unknown",
+      "assigned_feature_id": null,
+      "face_count": 1,
+      "vertex_count": 3,
+      "surface_area": 3.970784434531005e-06,
+      "bounding_box": {
+        "min_bound": [
+          0.45223724842071533,
+          0.7049121260643005,
+          0.9326552152633667
+        ],
+        "max_bound": [
+          0.45514702796936035,
+          0.7075745463371277,
+          0.9330981373786926
+        ],
+        "extent": [
+          0.0029097795486450195,
+          0.0026624202728271484,
+          0.00044292211532592773
+        ],
+        "center": [
+          0.45369213819503784,
+          0.7062433362007141,
+          0.9328766763210297
+        ]
+      },
+      "mean_surface_variation": 0.0006230085992314267,
+      "sharp_boundary_ratio": 0.0,
+      "neighbor_region_ids": [
+        "region_0001"
+      ],
+      "face_indices_sample": [
+        1474
+      ],
+      "uncertain": true,
+      "notes": [
+        "Small fragmented patch; insufficient geometry for reliable classification."
+      ]
+    },
+    {
+      "region_id": "region_0004",
+      "region_kind": "uncertain",
+      "evidence_classification": "unknown",
+      "assigned_feature_id": null,
+      "face_count": 1,
+      "vertex_count": 3,
+      "surface_area": 5.1169737358303206e-06,
+      "bounding_box": {
+        "min_bound": [
+          0.459444135427475,
+          0.7147814035415649,
+          0.9326552152633667
+        ],
+        "max_bound": [
+          0.4621932804584503,
+          0.718384861946106,
+          0.9332934021949768
+        ],
+        "extent": [
+          0.002749145030975342,
+          0.0036034584045410156,
+          0.0006381869316101074
+        ],
+        "center": [
+          0.46081870794296265,
+          0.7165831327438354,
+          0.9329743087291718
+        ]
+      },
+      "mean_surface_variation": 0.00022720758877637251,
+      "sharp_boundary_ratio": 0.0,
+      "neighbor_region_ids": [
+        "region_0001"
+      ],
+      "face_indices_sample": [
+        1480
+      ],
+      "uncertain": true,
+      "notes": [
+        "Small fragmented patch; insufficient geometry for reliable classification."
+      ]
+    }
+  ],
+  "symmetry_findings": [
+    {
+      "symmetry_type": "bilateral",
+      "evidence_classification": "inferred",
+      "axis_or_normal": [
+        -0.789038685207126,
+        -0.5794843119705856,
+        0.2039997191826186
+      ],
+      "center_point": [
+        0.5040285297632218,
+        0.6698513031800588,
+        0.9016233308315277
+      ],
+      "order": 2,
+      "matched_feature_ids": [],
+      "symmetry_error": 0.002723,
+      "confidence_score": 0.7013,
+      "limitations": [
+        "Symmetry evaluated on non-watertight mesh; missing regions may mask asymmetry."
+      ]
+    },
+    {
+      "symmetry_type": "bilateral",
+      "evidence_classification": "inferred",
+      "axis_or_normal": [
+        0.4634416861232163,
+        -0.7794337229394583,
+        -0.42155056055947304
+      ],
+      "center_point": [
+        0.5040285297632218,
+        0.6698513031800588,
+        0.9016233308315277
+      ],
+      "order": 2,
+      "matched_feature_ids": [],
+      "symmetry_error": 0.002782,
+      "confidence_score": 0.6949,
+      "limitations": [
+        "Symmetry evaluated on non-watertight mesh; missing regions may mask asymmetry."
+      ]
+    },
+    {
+      "symmetry_type": "bilateral",
+      "evidence_classification": "inferred",
+      "axis_or_normal": [
+        -0.4032861971477333,
+        0.23807772622551826,
+        -0.8835605465758456
+      ],
+      "center_point": [
+        0.5040285297632218,
+        0.6698513031800588,
+        0.9016233308315277
+      ],
+      "order": 2,
+      "matched_feature_ids": [],
+      "symmetry_error": 0.002201,
+      "confidence_score": 0.7586,
+      "limitations": [
+        "Symmetry evaluated on non-watertight mesh; missing regions may mask asymmetry."
+      ]
+    },
+    {
+      "symmetry_type": "rotational",
+      "evidence_classification": "inferred",
+      "axis_or_normal": [
+        -0.789038685207126,
+        -0.5794843119705856,
+        0.2039997191826186
+      ],
+      "center_point": [
+        0.5040285297632218,
+        0.6698513031800588,
+        0.9016233308315277
+      ],
+      "order": 2,
+      "matched_feature_ids": [],
+      "symmetry_error": 0.002852,
+      "confidence_score": 0.6872,
+      "limitations": [
+        "Evaluated via discrete rotational sampling (180/120/90 deg)."
+      ]
+    }
+  ],
+  "cad_readiness": {
+    "overall_readiness": "ready_freeform_nurbs",
+    "confidence_score": 0.7883,
+    "units": "unknown",
+    "parametric_primitives_feasible": false,
+    "extrusions_and_revolutions_feasible": false,
+    "holes_and_slots_feasible": false,
+    "hybrid_cad_feasible": false,
+    "freeform_nurbs_feasible": true,
+    "mesh_fallback_recommended": false,
+    "recommended_operations": [
+      {
+        "operation": "nurbs_surface_fit",
+        "feature_ids": [
+          "c698318f-47b3-42d3-aedd-54a4b5edeb3b"
+        ],
+        "region_ids": [
+          "region_0002"
+        ]
+      }
+    ],
+    "limitations": [
+      "Coordinate units are unknown; downstream CAD dimensions require scale verification.",
+      "Source mesh has 1 open boundary loop(s); solid boolean operations may require surface capping or mesh fallback."
+    ]
+  },
+  "segmentation_relative_path": "4672331b-c861-4bde-b364-f85e15c835f2/58b01880-7d3d-43d5-a098-cc135c6e0810/segmentation.json"
+}

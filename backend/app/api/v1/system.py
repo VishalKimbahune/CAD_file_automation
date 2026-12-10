@@ -3,10 +3,12 @@
 from fastapi import APIRouter, Depends, status
 
 from ...core.config import Settings, get_settings
+from ...schemas.dense import DenseEnginesStatusResponse
 from ...schemas.mesh import MeshAlgorithmInfo
 from ...schemas.reconstruction import ColmapStatusResponse, HybridEnginesStatusResponse
 from ...schemas.system import SystemInfoResponse
 from ...services.colmap_service import check_colmap_status
+from ...services.dense_engines import get_dense_engines_status
 from ...services.engines import get_hybrid_engines_status
 from ...services.mesh_engines import list_mesh_algorithms
 from ...services.system_service import get_system_info
@@ -62,3 +64,17 @@ def read_hybrid_engines_status(
 def read_mesh_algorithms() -> list[MeshAlgorithmInfo]:
     """Return verified available mesh reconstruction algorithms."""
     return list_mesh_algorithms()
+
+
+@router.get(
+    "/dense-engines",
+    response_model=DenseEnginesStatusResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Dense MVS Engine Capabilities",
+    description="Check whether installed COLMAP MVS / OpenMVS engines support dense depth estimation and fusion.",
+)
+def read_dense_engines_status(
+    settings: Settings = Depends(get_settings),
+) -> DenseEnginesStatusResponse:
+    """Return real dense MVS engine compatibility, CUDA presence, and setup notices."""
+    return get_dense_engines_status(settings)

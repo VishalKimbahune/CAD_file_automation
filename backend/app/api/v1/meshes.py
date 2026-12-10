@@ -1,9 +1,11 @@
 """Mesh reconstruction and optimization API v1 endpoints."""
 
 import json
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 
 from ...core.config import Settings, get_settings
 from ...schemas.mesh import (
@@ -16,6 +18,7 @@ from ...schemas.mesh import (
 from ...services.mesh_service import (
     create_mesh_job,
     get_mesh_job,
+    get_mesh_output_file,
     get_mesh_output_metadata,
     list_mesh_jobs,
     run_mesh_job,
@@ -168,3 +171,26 @@ def get_mesh_output_endpoint(
 ) -> MeshOutputMetadataResponse:
     """Return validated mesh output metadata for a completed job."""
     return get_mesh_output_metadata(settings=settings, project_id=project_id, job_id=job_id)
+
+
+@router.get(
+    "/{job_id}/file",
+    status_code=status.HTTP_200_OK,
+    summary="Download Mesh Artifact File",
+    description="Serve the optimized PLY, raw PLY, GLB preview, or STL mesh artifact if available.",
+)
+def get_mesh_file_endpoint(
+    project_id: UUID,
+    job_id: UUID,
+    variant: Literal["optimized", "raw", "glb", "stl"] = Query(default="optimized"),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve a completed mesh job's 3D geometry file cleanly within project storage."""
+    target_path, media_type, filename = get_mesh_output_file(
+        settings=settings, project_id=project_id, job_id=job_id, variant=variant
+    )
+    return FileResponse(
+        path=target_path,
+        media_type=media_type,
+        filename=filename,
+    )

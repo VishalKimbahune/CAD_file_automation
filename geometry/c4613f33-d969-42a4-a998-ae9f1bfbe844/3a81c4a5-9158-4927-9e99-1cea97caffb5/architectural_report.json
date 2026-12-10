@@ -1,0 +1,76 @@
+{
+  "project_id": "c4613f33-d969-42a4-a998-ae9f1bfbe844",
+  "reconstruction_job_id": "3a81c4a5-9158-4927-9e99-1cea97caffb5",
+  "created_at": "2026-12-10T14:19:13.351162+00:00",
+  "scene_type": "indoor_room",
+  "data_basis": "sparse_sfm_relative_scale",
+  "scale_calibrated": false,
+  "units": "unknown",
+  "room_bounds": {
+    "extent_x": 18.6597,
+    "extent_y": 21.6197,
+    "extent_z_height": 17.5967,
+    "total_points_analyzed": 1807
+  },
+  "floor": null,
+  "ceiling": null,
+  "walls": [
+    {
+      "wall_id": "wall_1",
+      "evidence_classification": "measured",
+      "normal_xy": [
+        0.7953,
+        0.6063
+      ],
+      "center": [
+        1.7646,
+        6.1848,
+        4.6556
+      ],
+      "length": 15.9123,
+      "height": 8.1014,
+      "supporting_points": 97
+    }
+  ],
+  "openings": [],
+  "furniture_or_fixture_clusters": [
+    {
+      "cluster_id": "fixture_1",
+      "classification": "furniture_or_fixture_candidate",
+      "evidence_classification": "measured",
+      "center": [
+        1.8476,
+        2.0056,
+        8.0829
+      ],
+      "extent": [
+        16.0731,
+        18.0323,
+        8.2809
+      ],
+      "point_count": 1537
+    },
+    {
+      "cluster_id": "fixture_2",
+      "classification": "furniture_or_fixture_candidate",
+      "evidence_classification": "inferred",
+      "center": [
+        -1.1857,
+        11.1528,
+        4.3165
+      ],
+      "extent": [
+        4.2921,
+        1.3824,
+        2.531
+      ],
+      "point_count": 36
+    }
+  ],
+  "warnings": [
+    "Room dimensions and elevations are in uncalibrated relative SfM units (unknown scale).",
+    "Geometry was recovered from sparse camera tie-points because dense GPU/OpenMVS MVS is inactive; wall/floor openings are low-confidence estimates.",
+    "No dominant floor slab plane was cleanly isolated; height bounds use overall Z extent.",
+    "Only 1 wall plane(s) extracted; capture continuous overlapping sweeps across corners for closed room geometry."
+  ]
+}

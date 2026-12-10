@@ -18,13 +18,18 @@ import {
   MAX_FILES_PER_REQUEST,
   type QueuedMediaItem,
 } from "../../utils/uploadValidation";
+import { PhotoGallery } from "./PhotoGallery";
 import { Viewport3D } from "./Viewport3D";
 
 interface UploadWorkspaceProps {
   mediaFilter?: "all" | "image" | "video";
+  hideViewportTabs?: boolean;
 }
 
-export function UploadWorkspace({ mediaFilter = "all" }: UploadWorkspaceProps) {
+export function UploadWorkspace({
+  mediaFilter = "all",
+  hideViewportTabs = false,
+}: UploadWorkspaceProps) {
   const {
     selectedProject,
     createNewProject,
@@ -34,8 +39,6 @@ export function UploadWorkspace({ mediaFilter = "all" }: UploadWorkspaceProps) {
     setSelectedUpload,
     removeUploadedFile,
     refreshProjectData,
-    latestReconstructionResult,
-    meshJobs,
   } = useWorkbench();
 
   const [activeTab, setActiveTab] = useState<"upload" | "viewport">("upload");
@@ -215,37 +218,36 @@ export function UploadWorkspace({ mediaFilter = "all" }: UploadWorkspaceProps) {
           </p>
         </div>
 
-        <div className="flex border border-cad-border bg-cad-panel text-xs">
-          <button
-            type="button"
-            onClick={() => setActiveTab("upload")}
-            className={`px-3 py-1.5 font-medium ${
-              activeTab === "upload"
-                ? "bg-cad-accent text-white"
-                : "text-cad-muted hover:text-cad-text"
-            }`}
-          >
-            Upload Workspace
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("viewport")}
-            className={`px-3 py-1.5 font-medium ${
-              activeTab === "viewport"
-                ? "bg-cad-accent text-white"
-                : "text-cad-muted hover:text-cad-text"
-            }`}
-          >
-            3D Viewport
-          </button>
-        </div>
+        {!hideViewportTabs && (
+          <div className="flex border border-cad-border bg-cad-panel text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("upload")}
+              className={`px-3 py-1.5 font-medium ${
+                activeTab === "upload"
+                  ? "bg-cad-accent text-white"
+                  : "text-cad-muted hover:text-cad-text"
+              }`}
+            >
+              Upload Workspace
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("viewport")}
+              className={`px-3 py-1.5 font-medium ${
+                activeTab === "viewport"
+                  ? "bg-cad-accent text-white"
+                  : "text-cad-muted hover:text-cad-text"
+              }`}
+            >
+              3D Viewport
+            </button>
+          </div>
+        )}
       </div>
 
-      {activeTab === "viewport" ? (
-        <Viewport3D
-          sparsePoints={latestReconstructionResult?.num_sparse_points}
-          meshCount={meshJobs.length}
-        />
+      {activeTab === "viewport" && !hideViewportTabs ? (
+        <Viewport3D />
       ) : !selectedProject ? (
         <div className="border border-cad-border bg-cad-panel p-5">
           <div className="mb-3 flex items-center gap-2 text-sm font-medium text-cad-text">
@@ -566,6 +568,8 @@ export function UploadWorkspace({ mediaFilter = "all" }: UploadWorkspaceProps) {
               </div>
             )}
           </section>
+
+          {mediaFilter === "image" && <PhotoGallery />}
         </>
       )}
     </div>

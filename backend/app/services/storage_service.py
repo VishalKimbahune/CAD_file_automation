@@ -30,6 +30,20 @@ class ProjectPaths:
     pointclouds_meta_file: Path
     meshes_meta_file: Path
     features_meta_file: Path
+    dense_meta_file: Path
+
+
+@dataclass(frozen=True)
+class DenseJobPaths:
+    """Resolved filesystem paths for a single dense MVS reconstruction job."""
+
+    workspace: Path
+    undistorted_dir: Path
+    fused_dir: Path
+    output_ply_file: Path
+    logs: Path
+    workspace_relative_path: str
+    output_ply_relative_path: str
 
 
 @dataclass(frozen=True)
@@ -132,7 +146,42 @@ def get_project_paths(settings: Settings, project_id: UUID) -> ProjectPaths:
         features_meta_file=ensure_within_base(
             metadata_dir / "features.json", metadata_dir
         ),
+        dense_meta_file=ensure_within_base(
+            metadata_dir / "dense_reconstructions.json", metadata_dir
+        ),
     )
+
+
+def get_dense_job_paths(
+    settings: Settings,
+    project_id: UUID,
+    job_id: UUID,
+) -> DenseJobPaths:
+    """Compute and validate isolated workspace paths for a dense MVS job."""
+    workspace_root = settings.resolved_dense_workspace_dir
+    project_workspace = ensure_within_base(workspace_root / str(project_id), workspace_root)
+    job_workspace = ensure_within_base(project_workspace / str(job_id), project_workspace)
+    undistorted_dir = ensure_within_base(job_workspace / "undistorted", job_workspace)
+    fused_dir = ensure_within_base(job_workspace / "fused", job_workspace)
+    output_ply = ensure_within_base(fused_dir / "dense_points.ply", fused_dir)
+    logs_dir = ensure_within_base(job_workspace / "logs", job_workspace)
+
+    rel_base = f"{project_id}/{job_id}"
+    return DenseJobPaths(
+        workspace=job_workspace,
+        undistorted_dir=undistorted_dir,
+        fused_dir=fused_dir,
+        output_ply_file=output_ply,
+        logs=logs_dir,
+        workspace_relative_path=rel_base,
+        output_ply_relative_path=f"{rel_base}/fused/dense_points.ply",
+    )
+
+
+def ensure_dense_job_directories(paths: DenseJobPaths) -> None:
+    """Create dense MVS workspace directories if they do not exist."""
+    for directory in (paths.undistorted_dir, paths.fused_dir, paths.logs):
+        directory.mkdir(parents=True, exist_ok=True)
 
 
 def get_colmap_job_paths(

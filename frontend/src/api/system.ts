@@ -1,6 +1,7 @@
 import { apiClient, extractApiError } from "./client";
 import type {
   ColmapStatusResponse,
+  DenseEnginesStatusResponse,
   HealthResponse,
   HybridEnginesStatusResponse,
   MeshAlgorithmInfo,
@@ -46,6 +47,17 @@ export async function getHybridEngines(): Promise<HybridEnginesStatusResponse> {
 export async function getMeshAlgorithms(): Promise<MeshAlgorithmInfo[]> {
   try {
     const { data } = await apiClient.get<MeshAlgorithmInfo[]>("/api/v1/system/mesh-algorithms");
+    return data;
+  } catch (err) {
+    throw extractApiError(err);
+  }
+}
+
+export async function getDenseEngines(): Promise<DenseEnginesStatusResponse> {
+  try {
+    const { data } = await apiClient.get<DenseEnginesStatusResponse>(
+      "/api/v1/system/dense-engines"
+    );
     return data;
   } catch (err) {
     throw extractApiError(err);

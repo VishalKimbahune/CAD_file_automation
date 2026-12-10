@@ -231,7 +231,9 @@ export interface MeshJobResponse {
     warnings: string[];
   } | null;
   workspace_relative_path: string;
+  raw_mesh_relative_path?: string | null;
   optimized_mesh_relative_path: string | null;
+  preview_glb_relative_path?: string | null;
   error_message: string | null;
 }
 
@@ -433,4 +435,294 @@ export interface FeatureRecognitionReportResponse {
     limitations: string[];
   };
   segmentation_relative_path: string;
+}
+
+export type DisplayMode = "shaded" | "wireframe" | "points";
+
+export type ArtifactKind =
+  | "sparse_point_cloud"
+  | "dense_point_cloud"
+  | "processed_point_cloud"
+  | "raw_mesh"
+  | "optimized_mesh"
+  | "glb_preview"
+  | "stl_mesh";
+
+export type DenseEngineId = "colmap_mvs" | "openmvs";
+export type DenseJobStatus =
+  | "queued"
+  | "validating"
+  | "undistorting"
+  | "depth_estimation"
+  | "fusion"
+  | "evaluating"
+  | "completed"
+  | "failed";
+
+export interface DenseEngineCapability {
+  engine_id: DenseEngineId;
+  display_name: string;
+  available: boolean;
+  can_run_dense: boolean;
+  version: string | null;
+  cuda_built: boolean;
+  cpu_capable: boolean;
+  requires_gpu: boolean;
+  supports_undistortion: boolean;
+  supports_depth_estimation: boolean;
+  supports_fusion: boolean;
+  detail: string;
+  limitations: string[];
+  installation_requirements: string[];
+}
+
+export interface DenseEnginesStatusResponse {
+  recommended_engine: DenseEngineId | null;
+  engines: DenseEngineCapability[];
+}
+
+export interface DenseReconstructionOptions {
+  engine?: DenseEngineId;
+  max_image_size?: number;
+  window_radius?: number;
+  num_samples?: number;
+  fusion_min_num_pixels?: number;
+  fusion_max_reproj_error?: number;
+  fusion_max_depth_error?: number;
+  min_registered_cameras?: number;
+  min_sparse_points?: number;
+}
+
+export interface DenseReconstructionCreateRequest {
+  source_reconstruction_job_id: string;
+  options?: DenseReconstructionOptions;
+}
+
+export interface SparseReadinessAssessment {
+  project_id: string;
+  source_reconstruction_job_id: string;
+  suitable_for_dense: boolean;
+  input_photographs: number;
+  registered_cameras: number;
+  rejected_or_unregistered_photographs: number;
+  sparse_point_count: number;
+  registration_ratio: number;
+  coordinate_frame: string;
+  warnings: string[];
+  blocking_reasons: string[];
+  recommendations: string[];
+}
+
+export interface DenseQualityReport {
+  input_photographs: number;
+  registered_cameras: number;
+  rejected_or_unregistered_photographs: number;
+  dense_point_count: number;
+  has_colors: boolean;
+  has_normals: boolean;
+  bounding_box: BoundingBoxStats | null;
+  coordinate_frame: string;
+  scale_calibrated: boolean;
+  scale_modified: boolean;
+  engine_id: DenseEngineId;
+  engine_version: string | null;
+  algorithm_parameters: Record<string, unknown>;
+  processing_duration_seconds: number | null;
+  warnings: string[];
+}
+
+export interface DenseReconstructionJobResponse {
+  job_id: string;
+  project_id: string;
+  source_reconstruction_job_id: string;
+  engine: DenseEngineId;
+  status: DenseJobStatus;
+  stage: string;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  options: Required<DenseReconstructionOptions>;
+  quality_report: DenseQualityReport | null;
+  workspace_relative_path: string;
+  output_ply_relative_path: string | null;
+  error_message: string | null;
+}
+
+export interface DenseReconstructionJobListResponse {
+  project_id: string;
+  total: number;
+  jobs: DenseReconstructionJobResponse[];
+}
+
+export type PipelineStageStatus =
+  | "not_started"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "artifact_unavailable";
+
+export interface ReconstructionInputsSummary {
+  project_id: string;
+  job_id: string;
+  input_file_ids: string[];
+  registered_file_ids: string[];
+  registered_image_names: string[];
+}
+
+export interface ViewerArtifactDescriptor {
+  id: string;
+  stageNumber: number;
+  stageLabel: string;
+  kind: ArtifactKind;
+  format: "ply" | "glb" | "stl";
+  label: string;
+  jobId: string;
+  downloadUrl: string;
+  pointCount?: number | null;
+  triangleCount?: number | null;
+  boundingBox?: BoundingBoxStats | null;
+  coordinateFrame?: string;
+  scaleCalibrated?: boolean;
+  metadataSummary: Record<string, string | number | boolean | null | undefined>;
+}
+
+export interface LoadedGeometryStats {
+  vertexCount: number;
+  faceCount: number;
+  hasVertexColors: boolean;
+  isPointCloud: boolean;
+  boundingBox: BoundingBoxStats;
+  format: string;
+}
+
+export interface PreparedImageItem {
+  filename: string;
+  kind: "prepared_photo" | "video_frame";
+  file_size: number;
+  width?: number | null;
+  height?: number | null;
+  blur_score?: number | null;
+  timestamp_ms?: number | null;
+  source_frame_index?: number | null;
+  source_filename?: string | null;
+}
+
+export interface VideoDiagnosticSummary {
+  source_filename: string;
+  decoded_ok: boolean;
+  codec: string | null;
+  width: number;
+  height: number;
+  orientation: string | null;
+  fps_header: number;
+  duration_seconds: number;
+  decoded_frames: number;
+  is_variable_frame_rate: boolean;
+  extracted_count: number;
+  rejected_blur_count: number;
+  rejected_duplicate_count: number;
+  error: string | null;
+}
+
+export interface SceneClassificationSummary {
+  category:
+    | "mechanical_object"
+    | "household_object"
+    | "furniture"
+    | "irregular_object"
+    | "indoor_room"
+    | "unknown_scene";
+  recommended_sfm_profile: string;
+  recommended_mesh_algorithm: string;
+  confidence: number;
+  evidence_reasons: string[];
+  architectural_line_score: number;
+}
+
+export interface ReconstructionMediaAnalysisResponse {
+  project_id: string;
+  job_id: string;
+  prepared_media: {
+    input_image_count: number;
+    prepared_image_count: number;
+    input_video_count: number;
+    extracted_video_frame_count: number;
+    single_camera_eligible: boolean;
+    video_diagnostics: VideoDiagnosticSummary[];
+  } | null;
+  scene_classification: SceneClassificationSummary | null;
+}
+
+export interface ArchitecturalRoomReport {
+  project_id: string;
+  reconstruction_job_id: string;
+  created_at: string;
+  scene_type: string;
+  data_basis: string;
+  scale_calibrated: boolean;
+  units: string;
+  room_bounds: {
+    extent_x: number;
+    extent_y: number;
+    extent_z_height: number;
+    total_points_analyzed: number;
+  } | null;
+  floor: {
+    evidence_classification: string;
+    elevation_z: number;
+    extent_uv: number[];
+    supporting_points: number;
+  } | null;
+  ceiling: {
+    evidence_classification: string;
+    elevation_z: number;
+    extent_uv: number[];
+    supporting_points: number;
+  } | null;
+  walls: Array<{
+    wall_id: string;
+    evidence_classification: string;
+    normal_xy: number[];
+    center: number[];
+    length: number;
+    height: number;
+    supporting_points: number;
+  }>;
+  openings: Array<{
+    wall_id: string;
+    opening_type: string;
+    evidence_classification: string;
+    center_u_fraction: number;
+    height_band_fraction: number[];
+    confidence: number;
+    note: string;
+  }>;
+  furniture_or_fixture_clusters: Array<{
+    cluster_id: string;
+    classification: string;
+    evidence_classification: string;
+    center: number[];
+    extent: number[];
+    point_count: number;
+  }>;
+  warnings: string[];
+}
+
+export interface PreparedImagesListResponse {
+  project_id: string;
+  job_id: string;
+  count: number;
+  images: PreparedImageItem[];
+}
+
+export interface ReconstructionLogStage {
+  stage: string;
+  line_count: number;
+  tail: string;
+}
+
+export interface ReconstructionLogsResponse {
+  project_id: string;
+  job_id: string;
+  stages: ReconstructionLogStage[];
 }

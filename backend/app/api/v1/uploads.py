@@ -2,7 +2,8 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi.responses import FileResponse
 
 from ...core.config import Settings, get_settings
 from ...schemas.upload import (
@@ -12,6 +13,7 @@ from ...schemas.upload import (
 )
 from ...services.upload_service import (
     delete_project_upload,
+    get_project_upload_file,
     list_project_uploads,
     upload_project_files,
 )
@@ -48,6 +50,30 @@ def list_uploads_endpoint(
 ) -> UploadListResponse:
     """List uploaded files for a project."""
     return list_project_uploads(settings=settings, project_id=project_id)
+
+
+@router.get(
+    "/{file_id}/file",
+    status_code=status.HTTP_200_OK,
+    summary="Get Uploaded Media File",
+    description="Serve an original uploaded photograph or video file for inspection or download.",
+)
+def get_upload_file_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    download: bool = Query(default=False, description="Force Content-Disposition: attachment"),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve an uploaded project file safely without altering original bytes."""
+    file_path, meta = get_project_upload_file(
+        settings=settings, project_id=project_id, file_id=file_id
+    )
+    return FileResponse(
+        path=file_path,
+        media_type=meta.content_type,
+        filename=meta.original_filename,
+        content_disposition_type="attachment" if download else "inline",
+    )
 
 
 @router.delete(

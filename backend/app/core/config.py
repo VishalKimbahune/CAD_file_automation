@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables and optional .env file."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(REPO_ROOT / ".env"), ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -52,15 +52,25 @@ class Settings(BaseSettings):
     colmap_workspace_dir: Path = Path("reconstruction/colmap")
     colmap_use_gpu: bool = False
     colmap_max_image_size: int = Field(default=1600, ge=128)
-    colmap_video_frame_interval: float = Field(default=1.0, gt=0.0)
-    colmap_max_video_frames: int = Field(default=30, ge=1)
+    colmap_video_frame_interval: float = Field(default=0.5, gt=0.0)
+    colmap_max_video_frames: int = Field(default=55, ge=1)
     colmap_min_images: int = Field(default=3, ge=2)
     colmap_num_threads: int = Field(default=4, ge=1)
     colmap_process_timeout_seconds: int = Field(default=300, ge=10)
+    auto_chain_pipeline: bool = True
 
     # Open3D Point-Cloud Processing settings
     pointcloud_workspace_dir: Path = Path("reconstruction/pointcloud")
     max_pointcloud_file_size_bytes: int = Field(default=200 * 1024 * 1024, ge=1)
+
+    # Dense 3D Reconstruction (MVS) settings
+    dense_workspace_dir: Path = Path("reconstruction/dense")
+    colmap_dense_executable: str | None = None
+    openmvs_bin_dir: str | None = None
+    dense_min_registered_cameras: int = Field(default=4, ge=2)
+    dense_min_sparse_points: int = Field(default=100, ge=10)
+    dense_max_image_size: int = Field(default=1600, ge=256)
+    dense_process_timeout_seconds: int = Field(default=600, ge=30)
 
     # Mesh Reconstruction & Optimization settings
     mesh_workspace_dir: Path = Path("reconstruction/mesh")
@@ -117,6 +127,13 @@ class Settings(BaseSettings):
         if self.pointcloud_workspace_dir.is_absolute():
             return self.pointcloud_workspace_dir.resolve()
         return (REPO_ROOT / self.pointcloud_workspace_dir).resolve()
+
+    @property
+    def resolved_dense_workspace_dir(self) -> Path:
+        """Return absolute path to the configured dense MVS reconstruction directory."""
+        if self.dense_workspace_dir.is_absolute():
+            return self.dense_workspace_dir.resolve()
+        return (REPO_ROOT / self.dense_workspace_dir).resolve()
 
     @property
     def resolved_mesh_workspace_dir(self) -> Path:
